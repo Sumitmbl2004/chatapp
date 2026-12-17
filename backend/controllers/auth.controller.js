@@ -18,11 +18,13 @@ const createOTPHash = (email, otp) => {
         .digest("hex");
 };
 
+
 const setAuthCookie = (res, token) => {
     res.cookie("token", token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        secure: true,
+        sameSite: "none",
+        path: "/",
         maxAge: 7 * 24 * 60 * 60 * 1000
     });
 };
@@ -295,11 +297,13 @@ export const getCurrentUser = async (req, res) => {
 
 // LOGOUT
 export const logout = (req, res) => {
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
-    });
+    
+res.clearCookie("token", {
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+    path: "/"
+});
 
     return res.status(200).json({
         success: true,
