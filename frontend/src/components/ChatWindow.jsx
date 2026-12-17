@@ -8,6 +8,7 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
     const [preview, setPreview] = useState("");
     const [uploading, setUploading] = useState(false);
     const [attachmentUrls, setAttachmentUrls] = useState({});
+    const [failedAttachments, setFailedAttachments] = useState({});
 
     const bottomRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -32,7 +33,7 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
         return () => URL.revokeObjectURL(url);
     }, [selectedFile]);
 
-    // Get secure Cloudinary URLs for attachments
+    // Load secure Cloudinary URLs only for actual attachments
     useEffect(() => {
         let cancelled = false;
 
@@ -40,7 +41,8 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
             const attachments = messages.filter(
                 (message) =>
                     message.attachment?.publicId &&
-                    !attachmentUrls[message._id]
+                    !attachmentUrls[message._id] &&
+                    !failedAttachments[message._id]
             );
 
             if (!attachments.length) return;
@@ -61,8 +63,11 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
             if (cancelled) return;
 
             const newUrls = {};
+            const newFailures = {};
 
-            results.forEach((result) => {
+            results.forEach((result, index) => {
+                const messageId = attachments[index]._id;
+
                 if (result.status === "fulfilled") {
                     newUrls[result.value.id] = result.value.url;
                 } else {
@@ -70,12 +75,19 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
                         "Unable to load attachment:",
                         result.reason
                     );
+
+                    newFailures[messageId] = true;
                 }
             });
 
             setAttachmentUrls((previous) => ({
                 ...previous,
                 ...newUrls
+            }));
+
+            setFailedAttachments((previous) => ({
+                ...previous,
+                ...newFailures
             }));
         };
 
@@ -84,7 +96,7 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
         return () => {
             cancelled = true;
         };
-    }, [messages, attachmentUrls]);
+    }, [messages, attachmentUrls, failedAttachments]);
 
     const submitMessage = (e) => {
         e.preventDefault();
@@ -172,7 +184,10 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
                     const isMine =
                         String(message.sender) === String(currentUser._id);
 
+                    const attachment = message.attachment;
+                    const hasAttachment = Boolean(attachment?.publicId);
                     const attachmentUrl = attachmentUrls[message._id];
+                    const attachmentFailed = failedAttachments[message._id];
 
                     return (
                         <div
@@ -180,13 +195,18 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
                             className={`message-row ${isMine ? "mine" : "theirs"}`}
                         >
                             <div className="message-bubble">
-                                {message.text && <p>{message.text}</p>}
 
-                                {message.attachment && (
+                                {message.text && (
+                                    <p>{message.text}</p>
+                                )}
+
+                                {hasAttachment && (
                                     <div className="message-attachment">
-                                        {!attachmentUrl ? (
+                                        {!attachmentUrl && !attachmentFailed ? (
                                             <p>Loading attachment...</p>
-                                        ) : message.attachment.type === "image" ? (
+                                        ) : attachmentFailed ? (
+                                            <p>Unable to load attachment.</p>
+                                        ) : attachment.type === "image" ? (
                                             <a
                                                 href={attachmentUrl}
                                                 target="_blank"
@@ -194,7 +214,7 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
                                             >
                                                 <img
                                                     src={attachmentUrl}
-                                                    alt={message.attachment.filename}
+                                                    alt={attachment.filename}
                                                     style={{
                                                         maxWidth: "220px",
                                                         maxHeight: "220px",
@@ -209,7 +229,7 @@ function ChatWindow({ currentUser, selectedUser, messages, onSend, onUpload }) {
                                                 target="_blank"
                                                 rel="noreferrer"
                                             >
-                                                📎 {message.attachment.filename}
+                                                📎 {attachment.filename}
                                             </a>
                                         )}
                                     </div>
