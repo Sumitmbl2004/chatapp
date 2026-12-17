@@ -1,6 +1,5 @@
 
 import "dotenv/config";
-
 import http from "http";
 
 import app from "./application.js";
@@ -25,7 +24,7 @@ const startServer = async () => {
 
         const httpServer = http.createServer(app);
 
-        initializeSocket(httpServer);
+        initializeSocket(httpServer, app);
 
         httpServer.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);

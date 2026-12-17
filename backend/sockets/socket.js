@@ -7,13 +7,15 @@ import mongoose from "mongoose";
 import Message from "../models/message.modal.js";
 import User from "../models/user.modal.js";
 
-export const initializeSocket = (httpServer) => {
+export const initializeSocket = (httpServer, app) => {
     const io = new Server(httpServer, {
         cors: {
             origin: process.env.FRONTEND_URL,
             credentials: true
         }
     });
+
+    app.set("io", io);
 
     io.use((socket, next) => {
         try {
@@ -86,6 +88,7 @@ export const initializeSocket = (httpServer) => {
                     sender: message.sender,
                     recipient: message.recipient,
                     text: message.text,
+                    attachment: message.attachment,
                     createdAt: message.createdAt
                 };
 

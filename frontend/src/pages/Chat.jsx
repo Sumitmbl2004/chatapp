@@ -102,8 +102,6 @@ function Chat() {
     }, [selectedUser]);
 
     // Socket.IO connection
-
-    // Socket.IO connection
     useEffect(() => {
         const socket = io(import.meta.env.VITE_SOCKET_URL, {
             withCredentials: true
@@ -143,6 +141,7 @@ function Chat() {
         };
     }, []);
 
+    // Send text message
     const sendMessage = (text) => {
         if (!socketRef.current?.connected || !selectedUser) {
             setError("Chat server is not connected. Please try again.");
@@ -163,6 +162,33 @@ function Chat() {
                 }
             }
         );
+    };
+
+    // Upload image or file
+    const uploadFile = async (file, text) => {
+        if (!selectedUser) return;
+
+        try {
+            setError("");
+
+            const formData = new FormData();
+
+            formData.append("file", file);
+            formData.append("recipient", selectedUser._id);
+            formData.append("text", text || "");
+
+            await api.post("/messages/upload", formData);
+
+        } catch (error) {
+            console.error("File upload error:", error);
+
+            setError(
+                error.response?.data?.message ||
+                "Unable to upload file"
+            );
+
+            throw error;
+        }
     };
 
     const handleLogout = async () => {
@@ -197,6 +223,7 @@ function Chat() {
                     selectedUser={selectedUser}
                     messages={messages}
                     onSend={sendMessage}
+                    onUpload={uploadFile}
                 />
             </div>
         </div>
