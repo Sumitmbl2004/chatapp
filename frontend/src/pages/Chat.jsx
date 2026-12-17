@@ -102,10 +102,11 @@ function Chat() {
     }, [selectedUser]);
 
     // Socket.IO connection
+
+    // Socket.IO connection
     useEffect(() => {
-     const socket = io(import.meta.env.VITE_SOCKET_URL, {
-    withCredentials: true
-});
+        const socket = io(import.meta.env.VITE_SOCKET_URL, {
+            withCredentials: true
         });
 
         socketRef.current = socket;
