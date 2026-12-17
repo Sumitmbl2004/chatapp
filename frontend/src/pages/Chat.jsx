@@ -103,8 +103,9 @@ function Chat() {
 
     // Socket.IO connection
     useEffect(() => {
-        const socket = io("http://localhost:3000", {
-            withCredentials: true
+     const socket = io(import.meta.env.VITE_SOCKET_URL, {
+    withCredentials: true
+});
         });
 
         socketRef.current = socket;
